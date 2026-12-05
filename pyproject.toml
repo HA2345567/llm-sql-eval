@@ -1,0 +1,21 @@
+[project]
+name = "llm-sql-eval"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "My Name", email = "bhardwajharsh0312@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "langchain-core>=1.9.0",
+    "langchain-nvidia-ai-endpoints>=1.5.0",
+    "python-dotenv>=1.2.4",
+]
+
+[project.scripts]
+llm-sql-eval = "llm_sql_eval:main"
+
+[build-system]
+requires = ["uv_build>=0.12.19,<0.13.0"]
+build-backend = "uv_build"

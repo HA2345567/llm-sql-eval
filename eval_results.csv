@@ -1,0 +1,423 @@
+model,id,difficulty,correct,reason,sql
+Nemotron 3 Ultra,1,easy,True,match,SELECT COUNT(*) FROM matches
+Nemotron 3 Ultra,2,easy,True,match,SELECT COUNT(DISTINCT season) FROM matches
+Nemotron 3 Ultra,3,easy,True,match,SELECT COUNT(*) FROM deliveries WHERE batsman_runs = 6
+Nemotron 3 Ultra,4,easy,False,mismatch,"SELECT winner AS team, COUNT(*) AS wins
+FROM matches
+WHERE winner IS NOT NULL
+GROUP BY winner
+ORDER BY wins DESC
+LIMIT 1"
+Nemotron 3 Ultra,5,easy,True,match,SELECT COUNT(*) FROM matches WHERE toss_decision = 'bat'
+Nemotron 3 Ultra,6,medium,True,match,"SELECT ""batter"", SUM(""batsman_runs"") AS total_runs
+FROM ""deliveries""
+GROUP BY ""batter""
+ORDER BY total_runs DESC
+LIMIT 1"
+Nemotron 3 Ultra,7,medium,True,match,"SELECT bowler, COUNT(*) AS wickets
+FROM deliveries
+WHERE is_wicket = 1
+  AND dismissal_kind NOT IN ('run out', 'retired hurt', 'retired out', 'obstructing the field')
+GROUP BY bowler
+ORDER BY wickets DESC
+LIMIT 1"
+Nemotron 3 Ultra,8,medium,True,match,"SELECT season, COUNT(*) AS matches
+FROM matches
+GROUP BY season
+ORDER BY season"
+Nemotron 3 Ultra,9,medium,True,match,SELECT COUNT(*) FROM deliveries WHERE extras_type = 'wides'
+Nemotron 3 Ultra,10,medium,True,match,"SELECT batter, COUNT(*) AS fours
+FROM deliveries
+WHERE batsman_runs = 4
+GROUP BY batter
+ORDER BY fours DESC, batter ASC
+LIMIT 5"
+Nemotron 3 Ultra,11,hard,True,match,"WITH filtered AS (
+    SELECT toss_winner, winner
+    FROM matches
+    WHERE winner IS NOT NULL AND winner <> ''
+)
+SELECT 100.0 * SUM(CASE WHEN toss_winner = winner THEN 1 ELSE 0 END) / COUNT(*) AS percentage
+FROM filtered"
+Nemotron 3 Ultra,12,hard,True,match,"SELECT ""batter"", COUNT(*) AS sixes
+FROM ""deliveries""
+WHERE ""over"" BETWEEN 0 AND 5
+  AND ""batsman_runs"" = 6
+GROUP BY ""batter""
+ORDER BY sixes DESC
+LIMIT 1"
+Nemotron 3 Ultra,13,hard,True,match,"WITH death AS (
+    SELECT ""match_id"", ""inning"", ""over"", ""total_runs""
+    FROM ""deliveries""
+    WHERE ""over"" BETWEEN 15 AND 19
+)
+SELECT SUM(""total_runs"") * 1.0 / COUNT(DISTINCT ""match_id"" || '_' || ""inning"" || '_' || ""over"") AS avg_runs_per_over
+FROM death"
+Nemotron 3 Ultra,14,hard,True,match,"SELECT batting_team, COUNT(*) AS sixes
+FROM deliveries
+WHERE batsman_runs = 6
+GROUP BY batting_team
+ORDER BY sixes DESC
+LIMIT 1"
+Nemotron 3 Ultra,15,hard,True,match,"SELECT COUNT(*) FROM (
+    SELECT match_id, batter
+    FROM deliveries
+    GROUP BY match_id, batter
+    HAVING SUM(batsman_runs) >= 100
+)"
+Nemotron 3 Ultra,16,brutal,True,match,"WITH death_overs AS (
+    SELECT batter,
+           SUM(batsman_runs) AS runs,
+           COUNT(*) AS balls_faced
+    FROM deliveries
+    WHERE ""over"" BETWEEN 15 AND 19
+      AND (extras_type IS NULL OR extras_type != 'wides')
+    GROUP BY batter
+    HAVING COUNT(*) >= 200
+),
+strike_rates AS (
+    SELECT batter,
+           (runs * 100.0 / balls_faced) AS strike_rate
+    FROM death_overs
+)
+SELECT batter, strike_rate
+FROM strike_rates
+ORDER BY strike_rate DESC
+LIMIT 1"
+Nemotron 3 Ultra,17,brutal,False,sql_error,
+Nemotron 3 Ultra,18,brutal,True,match,"WITH innings_totals AS (
+    SELECT
+        match_id,
+        inning,
+        batting_team,
+        SUM(total_runs) AS total_runs
+    FROM deliveries
+    GROUP BY match_id, inning, batting_team
+)
+SELECT
+    batting_team,
+    total_runs
+FROM innings_totals
+ORDER BY total_runs DESC
+LIMIT 1"
+Nemotron 3 Ultra,19,brutal,True,match,"WITH batter_match_runs AS (
+    SELECT match_id, batter, SUM(batsman_runs) AS runs
+    FROM deliveries
+    GROUP BY match_id, batter
+    HAVING runs BETWEEN 50 AND 99
+),
+half_centuries AS (
+    SELECT batter, COUNT(*) AS half_century_count
+    FROM batter_match_runs
+    GROUP BY batter
+)
+SELECT batter, half_century_count
+FROM half_centuries
+ORDER BY half_century_count DESC, batter ASC
+LIMIT 1"
+Nemotron 3 Ultra,20,brutal,True,match,"WITH batter_runs AS (
+    SELECT m.season,
+           d.batter,
+           SUM(d.batsman_runs) AS total_runs
+    FROM deliveries d
+    JOIN matches m ON d.match_id = m.id
+    GROUP BY m.season, d.batter
+),
+ranked AS (
+    SELECT season,
+           batter,
+           total_runs,
+           ROW_NUMBER() OVER (PARTITION BY season ORDER BY total_runs DESC) AS rn
+    FROM batter_runs
+)
+SELECT season,
+       batter,
+       total_runs AS runs
+FROM ranked
+WHERE rn = 1
+ORDER BY season"
+Nemotron 3.5 Super,1,easy,True,match,SELECT COUNT(*) FROM matches
+Nemotron 3.5 Super,2,easy,True,match,SELECT COUNT(DISTINCT season) FROM matches
+Nemotron 3.5 Super,3,easy,True,match,SELECT COUNT(*) AS sixes FROM deliveries WHERE batsman_runs = 6
+Nemotron 3.5 Super,4,easy,False,mismatch,"SELECT winner AS team, COUNT(*) AS wins
+FROM matches
+WHERE winner IS NOT NULL
+GROUP BY winner
+ORDER BY wins DESC
+LIMIT 1"
+Nemotron 3.5 Super,5,easy,True,match,SELECT COUNT(*) FROM matches WHERE toss_decision = 'bat'
+Nemotron 3.5 Super,6,medium,True,match,"SELECT batter, SUM(batsman_runs) AS total_runs
+FROM deliveries
+GROUP BY batter
+ORDER BY total_runs DESC
+LIMIT 1"
+Nemotron 3.5 Super,7,medium,True,match,"SELECT bowler, COUNT(*) AS wickets
+FROM deliveries
+WHERE is_wicket = 1
+  AND dismissal_kind NOT IN ('run out', 'retired hurt', 'retired out', 'obstructing the field')
+GROUP BY bowler
+ORDER BY wickets DESC
+LIMIT 1"
+Nemotron 3.5 Super,8,medium,True,match,"SELECT season, COUNT(*) AS matches FROM matches GROUP BY season ORDER BY season"
+Nemotron 3.5 Super,9,medium,True,match,SELECT COUNT(*) FROM deliveries WHERE extras_type = 'wides'
+Nemotron 3.5 Super,10,medium,True,match,"SELECT batter AS batter, COUNT(*) AS fours
+FROM deliveries
+WHERE batsman_runs = 4
+GROUP BY batter
+ORDER BY fours DESC, batter ASC
+LIMIT 5"
+Nemotron 3.5 Super,11,hard,False,mismatch,"WITH valid AS (
+    SELECT *
+    FROM matches
+    WHERE winner IS NOT NULL
+)
+SELECT ROUND(100.0 * SUM(CASE WHEN toss_winner = winner THEN 1 ELSE 0 END) / COUNT(*), 2) AS percentage
+FROM valid"
+Nemotron 3.5 Super,12,hard,True,match,"SELECT batter, COUNT(*) AS sixes
+FROM deliveries
+WHERE over BETWEEN 0 AND 5
+  AND batsman_runs = 6
+GROUP BY batter
+ORDER BY sixes DESC
+LIMIT 1"
+Nemotron 3.5 Super,13,hard,True,match,"SELECT SUM(over_runs) * 1.0 / COUNT(*) AS avg_runs_per_over
+FROM (
+    SELECT match_id, inning, over, SUM(total_runs) AS over_runs
+    FROM deliveries
+    WHERE over BETWEEN 15 AND 19
+    GROUP BY match_id, inning, over
+)"
+Nemotron 3.5 Super,14,hard,True,match,"SELECT batting_team AS team, COUNT(*) AS sixes FROM deliveries WHERE batsman_runs = 6 GROUP BY batting_team ORDER BY sixes DESC LIMIT 1"
+Nemotron 3.5 Super,15,hard,True,match,"WITH batter_runs AS (
+    SELECT match_id, batter, SUM(batsman_runs) AS total_runs
+    FROM deliveries
+    GROUP BY match_id, batter
+)
+SELECT COUNT(*) AS centuries
+FROM batter_runs
+WHERE total_runs >= 100"
+Nemotron 3.5 Super,16,brutal,True,match,"WITH death_legal AS (
+    SELECT batter, batsman_runs
+    FROM deliveries
+    WHERE over BETWEEN 15 AND 19
+      AND (extras_type IS NULL OR extras_type != 'wides')
+)
+SELECT batter,
+       (SUM(batsman_runs) * 100.0 / COUNT(*)) AS strike_rate
+FROM death_legal
+GROUP BY batter
+HAVING COUNT(*) >= 200
+ORDER BY strike_rate DESC
+LIMIT 1"
+Nemotron 3.5 Super,17,brutal,True,match,"WITH legal_deliveries AS (
+    SELECT
+        match_id,
+        inning,
+        ""over"",
+        bowler,
+        total_runs
+    FROM deliveries
+    WHERE extras_type IS NULL
+       OR extras_type NOT IN ('wides', 'noballs')
+),
+over_stats AS (
+    SELECT
+        match_id,
+        inning,
+        ""over"",
+        bowler,
+        COUNT(*) AS legal_balls,
+        SUM(total_runs) AS runs_conceded
+    FROM legal_deliveries
+    GROUP BY match_id, inning, ""over"", bowler
+    HAVING legal_balls = 6 AND runs_conceded = 0
+)
+SELECT
+    bowler,
+    COUNT(*) AS maidens
+FROM over_stats
+GROUP BY bowler
+ORDER BY maidens DESC
+LIMIT 1"
+Nemotron 3.5 Super,18,brutal,True,match,"WITH innings_totals AS (
+    SELECT match_id, inning, batting_team, SUM(total_runs) AS team_total
+    FROM deliveries
+    GROUP BY match_id, inning, batting_team
+)
+SELECT batting_team, team_total AS runs
+FROM innings_totals
+ORDER BY team_total DESC
+LIMIT 1"
+Nemotron 3.5 Super,19,brutal,True,match,"WITH batter_match_runs AS (
+    SELECT match_id, batter, SUM(batsman_runs) AS total_runs
+    FROM deliveries
+    GROUP BY match_id, batter
+),
+half_centuries AS (
+    SELECT batter, COUNT(*) AS hc_count
+    FROM batter_match_runs
+    WHERE total_runs BETWEEN 50 AND 99
+    GROUP BY batter
+)
+SELECT batter, hc_count
+FROM half_centuries
+ORDER BY hc_count DESC, batter ASC
+LIMIT 1"
+Nemotron 3.5 Super,20,brutal,True,match,"WITH season_batter_runs AS (
+    SELECT m.season,
+           d.batter,
+           SUM(d.batsman_runs) AS runs
+    FROM matches m
+    JOIN deliveries d ON d.match_id = m.id
+    GROUP BY m.season, d.batter
+),
+ranked AS (
+    SELECT season,
+           batter,
+           runs,
+           ROW_NUMBER() OVER (PARTITION BY season ORDER BY runs DESC, batter ASC) AS rn
+    FROM season_batter_runs
+)
+SELECT season,
+       batter,
+       runs
+FROM ranked
+WHERE rn = 1
+ORDER BY season"
+Nemotron 3.5 Lightning,1,easy,True,match,SELECT COUNT(*) FROM matches
+Nemotron 3.5 Lightning,2,easy,True,match,SELECT COUNT(DISTINCT season) FROM matches
+Nemotron 3.5 Lightning,3,easy,False,sql_error,
+Nemotron 3.5 Lightning,4,easy,False,mismatch,"SELECT winner, COUNT(*) AS wins
+FROM matches
+WHERE winner IS NOT NULL
+GROUP BY winner
+ORDER BY wins DESC
+LIMIT 1"
+Nemotron 3.5 Lightning,5,easy,True,match,SELECT COUNT(*) FROM matches WHERE toss_decision = 'bat'
+Nemotron 3.5 Lightning,6,medium,True,match,"SELECT batter, SUM(batsman_runs) AS total_runs
+FROM deliveries
+GROUP BY batter
+ORDER BY total_runs DESC
+LIMIT 1"
+Nemotron 3.5 Lightning,7,medium,False,sql_error,"SELECT bowler, COUNT(*) AS wickets
+FROM deliveries
+WHERE is_wicket ="
+Nemotron 3.5 Lightning,8,medium,True,match,"SELECT season, COUNT(*) AS matches FROM matches GROUP BY season ORDER BY season"
+Nemotron 3.5 Lightning,9,medium,False,mismatch,SELECT COUNT(*) FROM deliveries WHERE extras_type = 'wide'
+Nemotron 3.5 Lightning,10,medium,True,match,"SELECT batter, 
+       COUNT(CASE WHEN batsman_runs = 4 THEN 1 END) AS fours
+FROM deliveries
+GROUP BY batter
+ORDER BY fours DESC, batter ASC
+LIMIT 5"
+Nemotron 3.5 Lightning,11,hard,True,match,"SELECT (COUNT(CASE WHEN toss_winner = winner THEN 1 END) * 1.0 / COUNT(*)) * 100 AS percentage
+FROM matches
+WHERE winner IS NOT NULL"
+Nemotron 3.5 Lightning,12,hard,True,match,"SELECT batter, COUNT(*) AS sixes
+FROM deliveries
+WHERE over BETWEEN 0 AND 5
+  AND batsman_runs = 6
+GROUP BY batter
+ORDER BY sixes DESC
+LIMIT 1"
+Nemotron 3.5 Lightning,13,hard,False,sql_error,
+Nemotron 3.5 Lightning,14,hard,False,sql_error,
+Nemotron 3.5 Lightning,15,hard,False,sql_error,
+Nemotron 3.5 Lightning,16,brutal,False,sql_error,
+Nemotron 3.5 Lightning,17,brutal,False,sql_error,
+Nemotron 3.5 Lightning,18,brutal,False,sql_error,"SELECT batting_team, SUM(total_runs) AS total_r"
+Nemotron 3.5 Lightning,19,brutal,False,sql_error,
+Nemotron 3.5 Lightning,20,brutal,False,sql_error,
+Nemotron 3 Nano Omni,1,easy,True,match,SELECT COUNT(*) FROM matches
+Nemotron 3 Nano Omni,2,easy,True,match,SELECT COUNT(DISTINCT season) FROM matches
+Nemotron 3 Nano Omni,3,easy,True,match,SELECT COUNT(*) FROM deliveries WHERE batsman_runs = 6
+Nemotron 3 Nano Omni,4,easy,False,mismatch,"SELECT winner, COUNT(*) AS wins
+FROM matches
+GROUP BY winner
+ORDER BY wins DESC
+LIMIT 1"
+Nemotron 3 Nano Omni,5,easy,False,mismatch,SELECT COUNT(*) FROM matches WHERE toss_winner = toss_decision
+Nemotron 3 Nano Omni,6,medium,True,match,"SELECT batter, SUM(batsman_runs) AS total_runs
+FROM deliveries
+GROUP BY batter
+ORDER BY total_runs DESC
+LIMIT 1"
+Nemotron 3 Nano Omni,7,medium,True,match,"SELECT bowler, COUNT(*) AS wickets
+FROM deliveries
+WHERE is_wicket = 1
+  AND dismissal_kind NOT IN ('run out', 'retired hurt', 'retired out', 'obstructing the field')
+GROUP BY bowler
+ORDER BY wickets DESC
+LIMIT 1"
+Nemotron 3 Nano Omni,8,medium,True,match,"SELECT season, COUNT(*) AS matches
+FROM matches
+GROUP BY season
+ORDER BY season"
+Nemotron 3 Nano Omni,9,medium,False,mismatch,"SELECT COUNT(*) AS total_wides
+FROM deliveries
+WHERE extras_type = 'wide'"
+Nemotron 3 Nano Omni,10,medium,True,match,"SELECT batter, COUNT(*) AS fours
+FROM deliveries
+WHERE batsman_runs = 4
+GROUP BY batter
+ORDER BY fours DESC, batter ASC
+LIMIT 5"
+Nemotron 3 Nano Omni,11,hard,False,mismatch,"SELECT ROUND(100.0 * SUM(CASE WHEN toss_winner = winner THEN 1 ELSE 0 END) / COUNT(*), 2) AS percentage
+FROM matches
+WHERE winner IS NOT NULL"
+Nemotron 3 Nano Omni,12,hard,True,match,"SELECT batter, COUNT(*) AS sixes
+FROM deliveries
+WHERE over <= 5 AND batsman_runs = 6
+GROUP BY batter
+ORDER BY sixes DESC
+LIMIT 1"
+Nemotron 3 Nano Omni,13,hard,True,match,"SELECT AVG(total_runs) AS avg_runs_per_over
+FROM (
+    SELECT match_id, inning, over, SUM(total_runs) AS total_runs
+    FROM deliveries
+    WHERE over BETWEEN 15 AND 19
+    GROUP BY match_id, inning, over
+)"
+Nemotron 3 Nano Omni,14,hard,True,match,"SELECT ""batting_team"" AS team, COUNT(*) AS sixes
+FROM deliveries
+WHERE ""batsman_runs"" = 6
+GROUP BY ""batting_team""
+ORDER BY sixes DESC
+LIMIT 1"
+Nemotron 3 Nano Omni,15,hard,False,mismatch,"SELECT COUNT(*) FROM (SELECT match_id, batter, SUM(batsman_runs) AS total_runs FROM deliveries GROUP BY match_id, batter HAVING total_runs >= 100) AS centuries"
+Nemotron 3 Nano Omni,16,brutal,False,sql_error,
+Nemotron 3 Nano Omni,17,brutal,True,match,"SELECT bowler, COUNT(*) AS maidens
+FROM (
+  SELECT match_id, inning, bowler, over
+  FROM deliveries
+  GROUP BY match_id, inning, bowler, over
+  HAVING SUM(batsman_runs) = 0
+     AND SUM(extra_runs) = 0
+     AND COUNT(*) = 6
+) AS mo
+GROUP BY bowler
+ORDER BY maidens DESC
+LIMIT 1"
+Nemotron 3 Nano Omni,18,brutal,True,match,"SELECT batting_team, SUM(total_runs) AS total_runs
+FROM deliveries
+GROUP BY match_id, inning, batting_team
+ORDER BY total_runs DESC
+LIMIT 1"
+Nemotron 3 Nano Omni,19,brutal,False,mismatch,"SELECT batter, COUNT(*) AS half_century_count
+FROM deliveries
+WHERE batsman_runs BETWEEN 50 AND 99
+GROUP BY batter
+ORDER BY half_century_count DESC, batter ASC
+LIMIT 1"
+Nemotron 3 Nano Omni,20,brutal,True,match,"SELECT season, batter, total_runs
+FROM (
+  SELECT m.season,
+         d.batter,
+         SUM(d.batsman_runs) AS total_runs,
+         ROW_NUMBER() OVER (PARTITION BY m.season ORDER BY SUM(d.batsman_runs) DESC) AS rn
+  FROM deliveries d
+  JOIN matches m ON d.match_id = m.id
+  GROUP BY m.season, d.batter
+)
+WHERE rn = 1
+ORDER BY season"
